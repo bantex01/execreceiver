@@ -1,12 +1,12 @@
 dist:
   name: otelcol-exec
   description: "Custom OpenTelemetry Collector with exec receiver"
-  output_path: ./bin/otelcol-exec
+  output_path: ./dist
   otelcol_version: "0.153.0"
 
 receivers:
   - gomod: github.com/bantex01/execreceiver v0.1.0
-    path: ../../
+    import: github.com/bantex01/execreceiver/execreceiver
 
 exporters:
   - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.153.0
