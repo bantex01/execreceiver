@@ -1,0 +1,27 @@
+# Claude Code project state
+.claude/
+
+# Compiled binaries
+bin/
+
+# Go build cache and test artifacts
+*.test
+*.out
+coverage.html
+coverage.txt
+
+# go workspace files (if used)
+go.work
+go.work.sum
+
+# macOS
+.DS_Store
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OTel Collector Builder output (ocb generates into the dist/ directory by default)
+dist/

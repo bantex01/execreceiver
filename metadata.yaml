@@ -1,0 +1,13 @@
+type: exec
+scope_name: github.com/bantex01/execreceiver
+
+status:
+  class: receiver
+  stability:
+    development: [metrics, logs]
+  distributions: []
+  codeowners:
+    active: [bantex01]
+
+tests:
+  config:

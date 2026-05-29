@@ -1,0 +1,114 @@
+receivers:
+  exec:
+    scripts:
+      # Graphite metrics from a legacy adapter script
+      - command: "/opt/adapters/queue-drain"
+        args: ["--format", "graphite"]
+        interval: 30s
+        timeout: 25s
+        output: metrics
+        parser: graphite
+        resource_attributes:
+          environment: production
+          team: platform
+        graphite:
+          separator: "_"
+          templates:
+            - "env.host.measurement.field*"
+          default_tags:
+            source: "queue-drain"
+
+      # Prometheus text format from a custom check script
+      - command: "/usr/local/bin/custom-check"
+        interval: 60s
+        timeout: 10s
+        output: metrics
+        parser: prometheus
+        prometheus:
+          infer_types: true
+
+      # JSON metrics from a script
+      - command: "/opt/scripts/metrics-fetcher.sh"
+        interval: 60s
+        timeout: 10s
+        output: metrics
+        parser: json_metrics
+        json_metrics:
+          metric_name_field: "name"
+          value_field: "value"
+          timestamp_field: "ts"
+          timestamp_unit: "s"
+
+      # JSON structured logs
+      - command: "/opt/scripts/audit-log-fetcher.sh"
+        interval: 300s
+        timeout: 60s
+        output: logs
+        parser: json_logs
+        json_logs:
+          body_field: "message"
+          severity_text_field: "level"
+          timestamp_field: "timestamp"
+          timestamp_unit: "s"
+
+      # Plaintext with regex extraction
+      - command: "/usr/bin/last"
+        interval: 3600s
+        timeout: 5s
+        output: logs
+        parser: plaintext
+        plaintext:
+          regex: '^(?P<user>\S+)\s+(?P<tty>\S+)\s+(?P<host>\S+)\s+(?P<body>.+)$'
+          drop_non_matching: true
+
+      # Logfmt structured logs
+      - command: "/opt/scripts/service-events.sh"
+        interval: 60s
+        timeout: 10s
+        output: logs
+        parser: logfmt
+        logfmt:
+          body_key: "msg"
+          severity_key: "level"
+          timestamp_key: "ts"
+          timestamp_layout: "2006-01-02T15:04:05Z07:00"
+
+processors:
+  batch:
+    timeout: 10s
+  memory_limiter:
+    limit_mib: 256
+
+exporters:
+  debug:
+    verbosity: detailed
+  otlp:
+    endpoint: "localhost:4317"
+    tls:
+      insecure: true
+
+service:
+  telemetry:
+    # The collector exposes its own operational metrics on port 8888 by default
+    # using a Prometheus pull endpoint. If that port is already in use on your
+    # host, set level: none to disable it, or configure a different reader:
+    #
+    #   metrics:
+    #     level: none
+    #
+    # See https://opentelemetry.io/docs/collector/configuration/#service for
+    # the full telemetry configuration reference.
+    metrics:
+      level: basic
+    logs:
+      level: info
+
+  pipelines:
+    metrics:
+      receivers: [exec]
+      processors: [memory_limiter, batch]
+      exporters: [debug, otlp]
+    logs:
+      receivers: [exec]
+      processors: [memory_limiter, batch]
+      exporters: [debug, otlp]

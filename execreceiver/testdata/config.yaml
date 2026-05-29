@@ -1,0 +1,16 @@
+receivers:
+  exec:
+    scripts:
+      - command: "./testdata/scripts/emit_graphite.sh"
+        interval: 60s
+        timeout: 10s
+        output: metrics
+        parser: graphite
+        resource_attributes:
+          environment: test
+        graphite:
+          separator: "_"
+          templates:
+            - "servers.host.measurement.field"
+          default_tags:
+            source: "emit_graphite"
